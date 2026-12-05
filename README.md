@@ -49,10 +49,24 @@ docs/       # documentação e protótipo
 ```
 
 ## Como executar
-Em construção. Os passos de instalação e execução serão adicionados conforme cada parte for implementada. Variáveis de ambiente: veja `.env.example`.
+
+### Backend (API)
+Requer Python 3.12 ou superior.
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate        # no Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+uvicorn app.main:app --reload    # API em http://127.0.0.1:8000/saude
+python -m pytest                 # roda os testes
+```
+
+### Frontend (PWA)
+Em construção. Variáveis de ambiente: veja `.env.example`.
 
 ## Status
-Fase de planejamento e prototipação concluída. Implementação em andamento.
+Fase de planejamento e prototipação concluída. Implementação em andamento: API inicial e regra de vencimento (RF02) com testes.
 
 ## Autor
 Rodrigo da Silva Matheus
