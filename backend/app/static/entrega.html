@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registrar entrega · Mão Amiga Digital</title>
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+<div class="top">
+  <a class="back" href="/" aria-label="Voltar ao início">← Voltar</a>
+  <h1>Registrar entrega</h1>
+  <div class="net" id="rede" role="status">● Online</div>
+</div>
+<main>
+  <label for="busca">Nome da família</label>
+  <div class="campo">
+    <input id="busca" type="text" autocomplete="off" placeholder="Digite o nome">
+    <button id="ok" type="button">Buscar</button>
+  </div>
+  <div id="area" aria-live="polite"></div>
+  <div class="foot">Dados fictícios · demonstração</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR');
+function rede(){ $('rede').textContent = navigator.onLine ? '● Online' : '○ Offline'; }
+addEventListener('online', rede); addEventListener('offline', rede); rede();
+
+function texto(tag, cls, t){ const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = t; return e; }
+
+async function buscar(){
+  const area = $('area'); area.innerHTML = '';
+  const q = $('busca').value.trim();
+  if (!q){ area.append(texto('p', 'msg', 'Digite o nome da família para buscar.')); return; }
+  const lista = await (await fetch('/api/familias?q=' + encodeURIComponent(q))).json();
+  if (!lista.length){ area.append(texto('p', 'msg', 'Nenhuma família encontrada. Confira o nome.')); return; }
+  lista.forEach(f => {
+    const card = document.createElement('div'); card.className = 'fam';
+    card.append(texto('b', '', f.nome), texto('span', '', f.bairro + ' · ' + f.pessoas + ' pessoas'));
+    area.append(card);
+    if (f.ja_retirou){
+      area.append(texto('div', 'no', '⚠ Já retirou em ' + fmt(f.data)));
+      const b = texto('button', 'big', 'Pedir autorização da coordenadora'); b.disabled = true;
+      b.setAttribute('aria-describedby', 'dica-aut'); area.append(b);
+      const dica = texto('p', 'msg', 'Só a coordenadora autoriza uma nova entrega no mesmo mês.'); dica.id = 'dica-aut'; area.append(dica);
+    } else {
+      area.append(texto('div', 'ok', '✔ Pode receber: sem entrega neste mês'));
+      const b = texto('button', 'big', 'Confirmar entrega');
+      b.onclick = () => confirmar(f.id); area.append(b);
+    }
+  });
+}
+
+async function confirmar(id){
+  const r = await fetch('/api/entregas', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({familia_id: id})});
+  const area = $('area'); area.innerHTML = '';
+  if (r.ok){
+    const d = await r.json();
+    const box = document.createElement('div'); box.className = 'res';
+    box.append(texto('h2', '', '✔ Entrega registrada'), texto('p', '', d.familia + ' · ' + fmt(d.data)));
+    area.append(box);
+    const novo = texto('button', 'big', 'Nova entrega');
+    novo.onclick = () => { $('busca').value = ''; area.innerHTML = ''; $('busca').focus(); };
+    area.append(novo); novo.focus();
+  } else {
+    area.append(texto('div', 'no', 'Não foi possível salvar. Tente novamente.'));
+  }
+}
+$('ok').onclick = buscar;
+$('busca').addEventListener('keydown', e => { if (e.key === 'Enter') buscar(); });
+</script>
+</body>
+</html>
