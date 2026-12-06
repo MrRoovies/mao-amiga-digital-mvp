@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mão Amiga Digital</title>
+<style>
+:root{--bg:#EDF2EE;--ink:#14261F;--muted:#46564E;--green:#1B5E46;--green-d:#124030;--line:#C9D6CE;--warn-bg:#FFF1CC;--warn-line:#8A5A00;--warn-ink:#3D2A00}
+*{box-sizing:border-box;margin:0}
+body{max-width:430px;margin:0 auto;background:var(--bg);font-family:Inter,system-ui,sans-serif;color:var(--ink);font-size:16px;line-height:1.35}
+header{background:var(--green);color:#fff;padding:16px 18px 18px}
+.brand{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.brand i{width:22px;height:22px;border-radius:6px;background:#fff;color:var(--green);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px}
+h1{font-size:24px;font-weight:700;margin-top:10px}
+.role{font-size:15px;margin-top:2px}
+.net{display:inline-flex;margin-top:12px;background:#fff;color:var(--green-d);font-weight:700;font-size:14px;padding:6px 12px;border-radius:20px;min-height:32px;align-items:center}
+main{padding:16px 16px 20px}
+.alert{background:var(--warn-bg);border:2px solid var(--warn-line);border-radius:14px;padding:14px;color:var(--warn-ink)}
+.alert h2{font-size:17px;font-weight:700}
+.alert p{font-size:14px;margin-top:2px}
+ul{list-style:none;padding:0;margin-top:10px;display:grid;gap:8px}
+li{background:#fff;border:1px solid #D9B96A;border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;min-height:48px;color:var(--ink)}
+li b{font-size:16px}li span.q{font-size:14px;color:var(--muted);display:block}
+.d{font-weight:700;color:var(--warn-ink);font-size:15px;white-space:nowrap}
+.actions{margin-top:18px;display:grid;gap:12px}
+.btn{min-height:64px;border-radius:14px;border:2px solid var(--green);background:#fff;color:var(--green-d);font:700 18px Inter,system-ui,sans-serif;display:flex;align-items:center;gap:14px;padding:0 16px;width:100%;text-align:left;cursor:pointer}
+.btn.p{background:var(--green);color:#fff}
+.btn .ic{width:36px;height:36px;border-radius:10px;background:rgba(27,94,70,.12);display:grid;place-items:center;font-size:20px}
+.btn.p .ic{background:rgba(255,255,255,.2)}
+.btn small{display:block;font-weight:500;font-size:14px}
+.btn:focus-visible{outline:4px solid #0B57D0;outline-offset:2px}
+.foot{margin-top:14px;font-size:12px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i>M</i>Mão Amiga Digital</div>
+  <h1>Olá, Marlene</h1>
+  <div class="role">Perfil: Coordenadora</div>
+  <div class="net" id="rede" role="status">● Online</div>
+</header>
+<main>
+  <section class="alert" aria-labelledby="a">
+    <h2 id="a">⚠ Vencem em até 7 dias</h2>
+    <p>Distribua primeiro estes lotes.</p>
+    <ul id="lista"><li>Carregando…</li></ul>
+    <p id="bloq"></p>
+  </section>
+  <nav class="actions" aria-label="Ações principais">
+    <button class="btn p"><span class="ic">✔</span><span>Registrar entrega<small>Entregar cesta a uma família</small></span></button>
+    <button class="btn"><span class="ic">⌕</span><span>Buscar família<small>Ver cadastro e histórico</small></span></button>
+    <button class="btn"><span class="ic">▤</span><span>Estoque<small>Lotes e validades</small></span></button>
+  </nav>
+  <div class="foot">Dados fictícios · demonstração</div>
+</main>
+<script>
+function rede(){
+  document.getElementById('rede').textContent = navigator.onLine ? '● Online' : '○ Offline';
+}
+addEventListener('online', rede); addEventListener('offline', rede); rede();
+
+fetch('/api/alertas').then(r => r.json()).then(d => {
+  const ul = document.getElementById('lista'); ul.innerHTML = '';
+  d.alertas.forEach(l => {
+    const li = document.createElement('li');
+    const esq = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = l.item;
+    const q = document.createElement('span'); q.className = 'q'; q.textContent = l.quantidade;
+    esq.append(b, q);
+    const dd = document.createElement('span'); dd.className = 'd';
+    dd.textContent = '⚠ ' + (l.dias === 0 ? 'vence hoje' : l.dias + (l.dias === 1 ? ' dia' : ' dias'));
+    li.append(esq, dd); ul.append(li);
+  });
+  if (!d.alertas.length) ul.innerHTML = '<li>Nenhum lote perto de vencer.</li>';
+  document.getElementById('bloq').textContent = d.bloqueados
+    ? '⛔ ' + d.bloqueados + ' lote(s) vencido(s) bloqueado(s) para entrega.' : '';
+}).catch(() => {
+  document.getElementById('lista').innerHTML = '<li>Não foi possível carregar. Tente novamente.</li>';
+});
+</script>
+</body>
+</html>
